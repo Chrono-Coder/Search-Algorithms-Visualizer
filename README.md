@@ -13,12 +13,12 @@ trace the resulting path.
   (√2 cost, no corner-cutting), and randomized terrain weights.
 - **Four maze generators:** Recursive Backtracker, Recursive Division, Prim's, and Random Walls —
   all guaranteed solvable.
-- **Real-time animation** with Slow / Medium / Fast / Instant speeds, plus clean pause, resume,
-  and cancel mid-search.
+- **Real-time animation**: explored tiles flood-fill while the solution draws itself in as an
+  SVG line, with Slow / Medium / Fast / Instant speeds and clean pause, resume, and cancel mid-search.
 - **Clean auto-fitting grid** that always tiles perfectly, with Small / Medium / Large cell sizes.
-- **Four color themes** (Midnight, Light, Neon, Forest), persisted across visits.
 - **Collapsible sidebar** that minimizes to a compact play/stop rail.
-- Live stats: time, path cost, nodes visited, and path length.
+- **Hover metrics**: a corner pill shows the outcome and expands to a labelled breakdown —
+  solve time, path length, path cost, and tiles explored.
 
 ## Architecture
 
@@ -29,8 +29,8 @@ The search logic is fully decoupled from React and the DOM, which keeps it fast 
   animation controller.
 - `hooks/` — `useGridModel` (mutable grid + O(1) cell class updates) and
   `useAnimationController` (React wrapper around the controller).
-- `components/` — `Sidebar`, `Grid`/`Cell`, `Select`, `StatsBox`.
-- `pages/index.js` — thin orchestrator.
+- `components/` — `Sidebar`, `Board`/`Cell`, `Select`, `StatsBox`.
+- `pages/index.tsx` — thin orchestrator.
 
 Algorithms read a plain grid model (never the DOM); the animation is driven by a single
 cancellable controller, so cancelling mid-search stops instantly with no leftover timers.

@@ -14,9 +14,7 @@ export const CLS = {
 	start: 'start',
 	goal: 'goal',
 	explored: 'explored',
-	path: 'path',
 	weighted: 'weighted',
-	pulse: 'animate-scale',
 } as const
 
 export interface GridDims {
@@ -92,7 +90,7 @@ export function useGridModel({ boardRef, cellSizeKey }: { boardRef: RefObject<HT
 	const forEachCell = (fn: (n: HTMLDivElement) => void) => cellRefs.current.forEach((n) => n && fn(n))
 	const clearPathClasses = useCallback(() => {
 		forEachCell((n) => {
-			n.classList.remove(CLS.explored, CLS.path, CLS.pulse)
+			n.classList.remove(CLS.explored)
 		})
 	}, [])
 
@@ -168,7 +166,7 @@ export function useGridModel({ boardRef, cellSizeKey }: { boardRef: RefObject<HT
 		})
 		m.startIndex = null
 		m.goalIndex = null
-		forEachCell((n) => n.classList.remove(CLS.wall, CLS.start, CLS.goal, CLS.explored, CLS.path, CLS.weighted, CLS.pulse))
+		forEachCell((n) => n.classList.remove(CLS.wall, CLS.start, CLS.goal, CLS.explored, CLS.weighted))
 		setVersion((v) => v + 1)
 	}, [])
 

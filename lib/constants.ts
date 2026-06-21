@@ -1,6 +1,6 @@
 // Shared, framework-free constants for the visualizer.
 
-import type { CellSizeKey, HeuristicName, Speed, SpeedId, ThemeId } from './types'
+import type { CellSizeKey, HeuristicName, Speed, SpeedId } from './types'
 
 // Cell-size presets (px) for the Small / Medium / Large grid control.
 export const CELL_SIZES: Record<CellSizeKey, number> = {
@@ -29,15 +29,6 @@ export const HEURISTICS: Record<Exclude<HeuristicName, 'zero'>, string> = {
 }
 
 export const DEFAULT_HEURISTIC: HeuristicName = 'manhattan'
-
-export const THEMES: { id: ThemeId; name: string }[] = [
-	{ id: 'midnight', name: 'Midnight' },
-	{ id: 'light', name: 'Light' },
-	{ id: 'neon', name: 'Neon' },
-	{ id: 'forest', name: 'Forest' },
-]
-
-export const DEFAULT_THEME: ThemeId = 'midnight'
 
 // Cost of a diagonal step relative to an orthogonal one.
 export const DIAGONAL_COST = Math.SQRT2

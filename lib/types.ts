@@ -69,4 +69,9 @@ export interface Speed {
 
 export type CellSizeKey = 'small' | 'medium' | 'large'
 
-export type ThemeId = 'midnight' | 'light' | 'neon' | 'forest'
+// Imperative drawing surface for the self-drawing solution line. The animation
+// controller calls path() as it steps the final path; the Board owns the SVG.
+export interface VizApi {
+	path(index: number): void // extend the self-drawing solution line
+	clear(): void // reset the line
+}

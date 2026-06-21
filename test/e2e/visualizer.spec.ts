@@ -33,6 +33,11 @@ async function selectAlgorithm(page: Page, id: string): Promise<void> {
 	await page.getByTestId(`algorithm-select-${id}`).click()
 }
 
+// Explored cells flood-fill (.cell.explored); the solution draws as an SVG line
+// whose [data-testid=viz-path] gets a non-empty `d`.
+const exploredCount = (page: Page) => page.locator('.cell.explored').count()
+const expectPathDrawn = (page: Page) => expect(page.getByTestId('viz-path')).toHaveAttribute('d', /.+/)
+
 test.describe('Pathfinding Visualizer', () => {
 	test('loads with a perfectly-tiled grid and no console errors', async ({ page }) => {
 		const errors: string[] = []
@@ -56,7 +61,10 @@ test.describe('Pathfinding Visualizer', () => {
 		await page.getByTestId('speed-instant').click()
 		await page.getByTestId('start-pause').click()
 
-		await expect(page.locator('.cell.path').first()).toBeVisible()
+		await expectPathDrawn(page)
+		// Metrics live in a corner pill that expands on hover.
+		await expect(page.getByTestId('stats-dock')).toBeVisible()
+		await page.getByTestId('stats-dock').hover()
 		await expect(page.getByTestId('statsbox')).toBeVisible()
 		expect(Number(await page.getByTestId('stat-visited').textContent())).toBeGreaterThan(0)
 		await expect(page.getByTestId('no-path')).toHaveCount(0)
@@ -86,19 +94,19 @@ test.describe('Pathfinding Visualizer', () => {
 		await page.getByTestId('speed-slow').click()
 		await page.getByTestId('start-pause').click()
 
-		await expect.poll(() => page.locator('.cell.explored').count()).toBeGreaterThan(0)
+		await expect.poll(() => exploredCount(page)).toBeGreaterThan(0)
 		await page.waitForTimeout(500)
-		const midCount = await page.locator('.cell.explored').count()
-		expect(midCount).toBeGreaterThan(0)
+		expect(await exploredCount(page)).toBeGreaterThan(0)
 
 		await page.getByTestId('clear-path').click()
+		// Field reset and STAYS reset -- no leftover timer keeps drawing.
 		await expect(page.locator('.cell.explored')).toHaveCount(0)
 		await page.waitForTimeout(700)
 		await expect(page.locator('.cell.explored')).toHaveCount(0)
 
 		await page.getByTestId('speed-instant').click()
 		await page.getByTestId('start-pause').click()
-		await expect(page.locator('.cell.path').first()).toBeVisible()
+		await expectPathDrawn(page)
 	})
 
 	test('pauses and resumes', async ({ page }) => {
@@ -113,14 +121,14 @@ test.describe('Pathfinding Visualizer', () => {
 		await page.getByTestId('start-pause').click() // pause
 		await expect(page.getByTestId('start-pause')).toHaveText('Resume')
 
-		const a = await page.locator('.cell.explored').count()
+		const a = await exploredCount(page)
 		await page.waitForTimeout(600)
-		const b = await page.locator('.cell.explored').count()
+		const b = await exploredCount(page)
 		expect(b).toBe(a) // frozen while paused
 
 		await page.getByTestId('speed-instant').click()
 		await page.getByTestId('start-pause').click() // resume
-		await expect(page.locator('.cell.path').first()).toBeVisible()
+		await expectPathDrawn(page)
 	})
 
 	test('generates a solvable maze', async ({ page }) => {
@@ -131,7 +139,7 @@ test.describe('Pathfinding Visualizer', () => {
 
 		await page.getByTestId('speed-instant').click()
 		await page.getByTestId('start-pause').click()
-		await expect(page.locator('.cell.path').first()).toBeVisible()
+		await expectPathDrawn(page)
 		await expect(page.getByTestId('no-path')).toHaveCount(0)
 	})
 
@@ -158,15 +166,6 @@ test.describe('Pathfinding Visualizer', () => {
 		await expect(page.locator('.cell.wall')).toHaveCount(0)
 	})
 
-	test('switches the color theme', async ({ page }) => {
-		await page.goto('/')
-		await expect(page.locator('[data-theme="midnight"]')).toBeVisible()
-		await page.getByTestId('theme-select').click()
-		await page.getByTestId('theme-select-neon').click()
-		await expect(page.locator('[data-theme="neon"]')).toBeVisible()
-		await expect(page.locator('[data-theme="midnight"]')).toHaveCount(0)
-	})
-
 	test('collapses to a play/stop rail and expands again', async ({ page }) => {
 		await page.goto('/')
 		await placeStartAndGoal(page)
@@ -178,7 +177,7 @@ test.describe('Pathfinding Visualizer', () => {
 
 		// Run and stop from the rail.
 		await page.getByTestId('start-pause').click()
-		await expect(page.locator('.cell.path').first()).toBeVisible()
+		await expectPathDrawn(page)
 		await page.getByTestId('stop').click()
 		await expect(page.locator('.cell.explored')).toHaveCount(0)
 

@@ -1,9 +1,13 @@
 import { ReactNode } from 'react'
+import { motion } from 'motion/react'
 import { PlayIcon, PauseIcon, StopIcon, ChevronDoubleLeftIcon, ChevronDoubleRightIcon } from '@heroicons/react/24/solid'
+
+const slideIn = { initial: { opacity: 0, x: -16 }, animate: { opacity: 1, x: 0 }, transition: { type: 'spring' as const, stiffness: 320, damping: 30 } }
+const press = { whileHover: { scale: 1.03 }, whileTap: { scale: 0.96 } }
 import Select from './Select'
 import { ALGORITHMS, getAlgorithm } from '../lib/algorithms'
 import { MAZES } from '../lib/mazes'
-import { HEURISTICS, SPEEDS, THEMES } from '../lib/constants'
+import { HEURISTICS, SPEEDS } from '../lib/constants'
 import type { AnimationState } from '../lib/animationController'
 import type { AlgorithmId } from '../lib/types'
 
@@ -113,8 +117,6 @@ export interface SidebarProps {
 	setCellSizeKey: (id: string) => void
 	mazeType: string
 	setMazeType: (id: string) => void
-	theme: string
-	setTheme: (id: string) => void
 	status: AnimationState
 	canRun: boolean
 	collapsed: boolean
@@ -142,8 +144,6 @@ export default function Sidebar(props: SidebarProps) {
 		setCellSizeKey,
 		mazeType,
 		setMazeType,
-		theme,
-		setTheme,
 		status,
 		canRun,
 		collapsed,
@@ -166,7 +166,10 @@ export default function Sidebar(props: SidebarProps) {
 	// --- collapsed rail: just play/pause + stop + expand ---
 	if (collapsed) {
 		return (
-			<aside className="absolute left-0 top-0 z-20 flex h-screen w-14 shrink-0 flex-col items-center gap-3 bg-panel py-4 text-fg shadow-2xl ring-1 ring-white/5">
+			<motion.aside
+				{...slideIn}
+				className="absolute left-0 top-0 z-20 flex h-screen w-14 shrink-0 flex-col items-center gap-3 border-r border-white/10 bg-panel/70 py-4 text-fg shadow-2xl backdrop-blur-2xl"
+			>
 				<button
 					type="button"
 					onClick={onToggleCollapse}
@@ -177,17 +180,19 @@ export default function Sidebar(props: SidebarProps) {
 					<ChevronDoubleRightIcon className="h-5 w-5" />
 				</button>
 				<div className="my-1 h-px w-7 bg-white/10" />
-				<button
+				<motion.button
+					{...press}
 					type="button"
 					onClick={onStartPause}
 					disabled={startDisabled}
 					title={startLabel}
 					data-testid="start-pause"
-					className="rounded-full bg-accent p-3 text-white shadow-lg transition hover:brightness-110 disabled:cursor-not-allowed disabled:bg-panel-2 disabled:text-muted"
+					className="rounded-full bg-accent p-3 text-white shadow-lg shadow-accent/25 transition hover:brightness-110 disabled:cursor-not-allowed disabled:bg-panel-2 disabled:text-muted disabled:shadow-none"
 				>
 					{running ? <PauseIcon className="h-5 w-5" /> : <PlayIcon className="h-5 w-5" />}
-				</button>
-				<button
+				</motion.button>
+				<motion.button
+					{...press}
 					type="button"
 					onClick={onStop}
 					title="Stop"
@@ -195,13 +200,16 @@ export default function Sidebar(props: SidebarProps) {
 					className="rounded-full bg-panel-2 p-3 text-fg ring-1 ring-inset ring-white/10 transition hover:brightness-110"
 				>
 					<StopIcon className="h-5 w-5" />
-				</button>
-			</aside>
+				</motion.button>
+			</motion.aside>
 		)
 	}
 
 	return (
-		<aside className="absolute left-0 top-0 z-20 flex h-screen w-72 shrink-0 flex-col gap-5 overflow-y-auto bg-panel p-5 text-fg shadow-2xl ring-1 ring-white/5">
+		<motion.aside
+			{...slideIn}
+			className="absolute left-0 top-0 z-20 flex h-screen w-72 shrink-0 flex-col gap-5 overflow-y-auto border-r border-white/10 bg-panel/70 p-5 text-fg shadow-2xl backdrop-blur-2xl"
+		>
 			<header className="flex items-start justify-between gap-2">
 				<div>
 					<h1 className="text-lg font-bold tracking-tight">Pathfinding Visualizer</h1>
@@ -218,15 +226,16 @@ export default function Sidebar(props: SidebarProps) {
 				</button>
 			</header>
 
-			<button
+			<motion.button
+				{...press}
 				type="button"
 				onClick={onStartPause}
 				disabled={startDisabled}
 				data-testid="start-pause"
-				className="w-full rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-white shadow-lg transition hover:brightness-110 disabled:cursor-not-allowed disabled:bg-panel-2 disabled:text-muted"
+				className="w-full rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-accent/25 transition hover:brightness-110 disabled:cursor-not-allowed disabled:bg-panel-2 disabled:text-muted disabled:shadow-none"
 			>
 				{startLabel}
-			</button>
+			</motion.button>
 			{!canRun && <p className="-mt-2 text-xs text-amber-400/80">Place a start and goal to begin.</p>}
 
 			<Section title="Algorithm">
@@ -255,10 +264,6 @@ export default function Sidebar(props: SidebarProps) {
 
 			<Section title="Grid size">
 				<Segmented options={SIZE_OPTS} value={cellSizeKey} onChange={setCellSizeKey} testid="grid-size" disabled={running} />
-			</Section>
-
-			<Section title="Theme">
-				<Select options={THEMES} value={theme} onChange={setTheme} testid="theme-select" />
 			</Section>
 
 			<Section title="Maze & walls">
@@ -297,6 +302,6 @@ export default function Sidebar(props: SidebarProps) {
 					))}
 				</ul>
 			</Section>
-		</aside>
+		</motion.aside>
 	)
 }

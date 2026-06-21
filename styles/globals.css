@@ -2,88 +2,27 @@
 @tailwind components;
 @tailwind utilities;
 
-/* ---- Themes ----------------------------------------------------------------
-   Each palette is a set of "R G B" triplets consumed by Tailwind tokens
-   (rgb(var(--c-x) / <alpha>)) and by the .cell rules below. Switch palette by
-   setting data-theme on the root element. */
-:root,
-[data-theme='midnight'] {
-	--c-board: 11 16 32;
-	--c-cell: 248 250 252;
-	--c-cell-hover: 203 213 225;
+/* Single flat light palette. Colors are centralized as "R G B" triplets used by
+   Tailwind tokens (rgb(var(--c-x) / <alpha>)) and the rules below. */
+:root {
+	--c-board: 237 242 248;
 	--c-cell-border: 148 163 184;
-	--c-wall: 15 23 42;
+	--c-wall: 51 65 85;
 	--c-start: 244 63 94;
-	--c-goal: 52 211 153;
-	--c-explored: 34 211 238;
-	--c-path: 253 224 71;
-	--c-weighted: 253 230 138;
-	--c-panel: 15 23 42;
-	--c-panel-2: 30 41 59;
-	--c-accent: 99 102 241;
-	--c-fg: 241 245 249;
-	--c-muted: 148 163 184;
-}
-
-[data-theme='light'] {
-	--c-board: 226 232 240;
-	--c-cell: 255 255 255;
-	--c-cell-hover: 203 213 225;
-	--c-cell-border: 100 116 139;
-	--c-wall: 30 41 59;
-	--c-start: 239 68 68;
-	--c-goal: 22 163 74;
+	--c-goal: 16 185 129;
 	--c-explored: 56 189 248;
-	--c-path: 234 179 8;
-	--c-weighted: 251 191 36;
+	--c-path: 124 58 237;
+	--c-weighted: 245 158 11;
 	--c-panel: 255 255 255;
 	--c-panel-2: 241 245 249;
 	--c-accent: 79 70 229;
-	--c-fg: 15 23 42;
+	--c-fg: 30 41 59;
 	--c-muted: 100 116 139;
 }
 
-[data-theme='neon'] {
-	--c-board: 10 5 25;
-	--c-cell: 30 20 55;
-	--c-cell-hover: 60 40 95;
-	--c-cell-border: 130 80 200;
-	--c-wall: 4 0 12;
-	--c-start: 244 63 94;
-	--c-goal: 16 185 129;
-	--c-explored: 168 85 247;
-	--c-path: 250 204 21;
-	--c-weighted: 217 70 239;
-	--c-panel: 26 11 46;
-	--c-panel-2: 45 20 78;
-	--c-accent: 236 72 153;
-	--c-fg: 245 240 255;
-	--c-muted: 184 152 224;
-}
-
-[data-theme='forest'] {
-	--c-board: 10 20 15;
-	--c-cell: 240 253 244;
-	--c-cell-hover: 187 247 208;
-	--c-cell-border: 34 80 50;
-	--c-wall: 18 42 28;
-	--c-start: 239 68 68;
-	--c-goal: 34 197 94;
-	--c-explored: 45 212 191;
-	--c-path: 250 204 21;
-	--c-weighted: 132 204 22;
-	--c-panel: 16 30 22;
-	--c-panel-2: 24 46 33;
-	--c-accent: 34 197 94;
-	--c-fg: 236 253 245;
-	--c-muted: 134 180 150;
-}
-
-/* ---- Board & cells --------------------------------------------------------
-   The board fills the area beside the sidebar; the grid inside it is sized to an
-   exact numCols x numRows rectangle (see fitDimensions) so it always tiles
-   cleanly with no ragged last row. */
+/* ---- Board ---------------------------------------------------------------- */
 .board-wrap {
+	position: relative;
 	display: flex;
 	align-items: flex-start;
 	justify-content: flex-start;
@@ -101,82 +40,208 @@
 }
 
 .cell {
+	position: relative;
 	width: var(--cell-size);
 	height: var(--cell-size);
 	box-sizing: border-box;
-	background: rgb(var(--c-cell));
-	border-top: 1px solid rgb(var(--c-cell-border) / 0.25);
-	border-left: 1px solid rgb(var(--c-cell-border) / 0.25);
+	background: transparent;
+	border-top: 1px solid rgb(var(--c-cell-border) / 0.22);
+	border-left: 1px solid rgb(var(--c-cell-border) / 0.22);
 	cursor: pointer;
 	-webkit-user-drag: none;
 }
-
 .cell:hover {
-	background: rgb(var(--c-cell-hover));
+	background: rgb(var(--c-explored) / 0.18);
 }
 
-/* Transient search state (lowest priority -- structural state below wins). */
-.cell.weighted {
-	background: rgb(var(--c-weighted));
-}
-
+/* explored flood: flat translucent fill that eases in */
 .cell.explored {
-	background: rgb(var(--c-explored));
-	border-color: rgb(255 255 255 / 0.18);
-	transition: background-color 250ms ease;
+	background: rgb(var(--c-explored) / 0.45);
+	transition: background-color 180ms ease;
 }
 
-.cell.path {
-	background: rgb(var(--c-path));
-	transition: background-color 200ms ease;
+/* weighted terrain hint */
+.cell.weighted::after {
+	content: '';
+	position: absolute;
+	inset: 4px;
+	border-radius: 4px;
+	background: rgb(var(--c-weighted) / 0.55);
 }
 
-/* Structural state -- always wins over search overlays. */
-.cell.wall {
+/* walls + start/goal: flat inset rounded tiles (no glow, no 3D) */
+.cell.wall::after {
+	content: '';
+	position: absolute;
+	inset: 2px;
+	border-radius: 5px;
 	background: rgb(var(--c-wall));
-	border-color: transparent;
 }
-
-.cell.start {
+.cell.start::after,
+.cell.goal::after {
+	content: '';
+	position: absolute;
+	inset: 2px;
+	border-radius: 5px;
 	background: rgb(var(--c-start));
-	border-color: transparent;
 }
-
-.cell.goal {
+.cell.goal::after {
 	background: rgb(var(--c-goal));
-	border-color: transparent;
 }
 
-/* Floating results readout over the board. */
-.statsbox {
+/* ---- Stats readout: corner pill that expands on hover -------------------- */
+.statsdock {
 	position: absolute;
 	right: 1rem;
 	bottom: 1rem;
 	z-index: 10;
+	outline: none;
+}
+
+/* the always-visible trigger */
+.statspill {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	padding: 0.5rem 0.8rem;
+	border-radius: 999px;
+	background: rgb(var(--c-panel) / 0.8);
+	border: 1px solid rgb(15 23 42 / 0.08);
+	backdrop-filter: blur(16px) saturate(140%);
+	box-shadow: 0 10px 26px rgb(15 23 42 / 0.16);
+	color: rgb(var(--c-fg));
+	font-size: 0.78rem;
+	cursor: default;
+}
+.statspill__icon {
+	width: 16px;
+	height: 16px;
+	color: rgb(var(--c-accent));
+}
+.statspill__status {
+	font-weight: 600;
+}
+.statspill__status--ok {
+	color: rgb(var(--c-goal));
+}
+.statspill__status--bad {
+	color: rgb(var(--c-start));
+}
+.statspill__chev {
+	width: 14px;
+	height: 14px;
+	color: rgb(var(--c-muted));
+	transition: transform 0.18s ease;
+}
+.statsdock:hover .statspill__chev,
+.statsdock:focus-within .statspill__chev {
+	transform: rotate(180deg);
+}
+
+/* the hover-revealed panel, anchored above the pill */
+.statsbox {
+	position: absolute;
+	right: 0;
+	bottom: calc(100% + 0.5rem);
+	padding: 0.9rem 1rem;
+	border-radius: 16px;
+	background: rgb(var(--c-panel) / 0.85);
+	border: 1px solid rgb(15 23 42 / 0.08);
+	backdrop-filter: blur(16px) saturate(140%);
+	color: rgb(var(--c-fg));
+	box-shadow: 0 16px 40px rgb(15 23 42 / 0.18);
+	width: 244px;
+	opacity: 0;
+	visibility: hidden;
+	transform: translateY(8px);
+	pointer-events: none;
+	transition: opacity 0.18s ease, transform 0.18s ease, visibility 0.18s;
+}
+.statsdock:hover .statsbox,
+.statsdock:focus-within .statsbox {
+	opacity: 1;
+	visibility: visible;
+	transform: translateY(0);
+	pointer-events: auto;
+}
+.statsbox__head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.75rem;
+	padding-bottom: 0.6rem;
+	margin-bottom: 0.65rem;
+	border-bottom: 1px solid rgb(15 23 42 / 0.08);
+}
+.statsbox__algo {
+	font-weight: 700;
+	font-size: 0.85rem;
+}
+.statsbox__badge {
+	font-size: 0.62rem;
+	font-weight: 700;
+	letter-spacing: 0.02em;
+	padding: 0.16rem 0.5rem;
+	border-radius: 999px;
+	white-space: nowrap;
+}
+.statsbox__badge--ok {
+	background: rgb(var(--c-goal) / 0.16);
+	color: rgb(var(--c-goal));
+}
+.statsbox__badge--bad {
+	background: rgb(var(--c-start) / 0.16);
+	color: rgb(var(--c-start));
+}
+.statsbox__list {
 	display: flex;
 	flex-direction: column;
-	gap: 0.25rem;
-	padding: 0.75rem 1rem;
-	border-radius: 0.5rem;
-	background: rgb(var(--c-panel) / 0.92);
-	color: rgb(var(--c-fg));
-	box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
-	font-size: 0.8rem;
-	min-width: 140px;
+	gap: 0.6rem;
 }
-
-.statsbox__row {
+.statsbox__metric {
 	display: flex;
+	gap: 0.55rem;
+	align-items: flex-start;
+}
+.statsbox__icon {
+	width: 16px;
+	height: 16px;
+	margin-top: 1px;
+	flex: none;
+	color: rgb(var(--c-accent));
+}
+.statsbox__text {
+	flex: 1;
+	min-width: 0;
+}
+.statsbox__top {
+	display: flex;
+	align-items: baseline;
 	justify-content: space-between;
-	gap: 1.5rem;
+	gap: 0.75rem;
 }
-
-.statsbox__row span {
-	color: rgb(var(--c-muted));
-}
-
-.statsbox__nopath {
-	color: rgb(var(--c-start));
+.statsbox__label {
+	font-size: 0.78rem;
 	font-weight: 600;
-	margin-bottom: 0.25rem;
+}
+.statsbox__val {
+	white-space: nowrap;
+	font-variant-numeric: tabular-nums;
+}
+.statsbox__val b {
+	font-size: 0.85rem;
+	font-weight: 700;
+}
+.statsbox__val em {
+	font-style: normal;
+	font-size: 0.68rem;
+	color: rgb(var(--c-muted));
+	margin-left: 0.2rem;
+}
+.statsbox__desc {
+	display: block;
+	font-size: 0.68rem;
+	line-height: 1.25;
+	color: rgb(var(--c-muted));
+	margin-top: 0.05rem;
 }

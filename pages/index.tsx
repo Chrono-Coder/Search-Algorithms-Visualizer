@@ -1,14 +1,14 @@
 import Head from 'next/head'
 import { MouseEvent, useEffect, useRef, useState } from 'react'
 import Sidebar from '../components/Sidebar'
-import Grid from '../components/Grid'
+import Board from '../components/Board'
 import StatsBox, { Stats } from '../components/StatsBox'
 import { useGridModel } from '../hooks/useGridModel'
 import { useAnimationController } from '../hooks/useAnimationController'
-import { run } from '../lib/algorithms'
+import { run, getAlgorithm } from '../lib/algorithms'
 import { getMaze } from '../lib/mazes'
-import { SPEEDS, DEFAULT_SPEED, DEFAULT_HEURISTIC, DEFAULT_CELL_SIZE, DEFAULT_THEME } from '../lib/constants'
-import type { AlgorithmId, CellSizeKey, HeuristicName, Speed, SpeedId, ThemeId } from '../lib/types'
+import { SPEEDS, DEFAULT_SPEED, DEFAULT_HEURISTIC, DEFAULT_CELL_SIZE } from '../lib/constants'
+import type { AlgorithmId, CellSizeKey, HeuristicName, Speed, SpeedId, VizApi } from '../lib/types'
 
 const round = (n: number, p = 1000) => Math.round(n * p) / p
 
@@ -19,28 +19,21 @@ export default function Home() {
 	const [speed, setSpeed] = useState<SpeedId>(DEFAULT_SPEED)
 	const [cellSizeKey, setCellSizeKey] = useState<CellSizeKey>(DEFAULT_CELL_SIZE)
 	const [mazeType, setMazeType] = useState('backtracker')
-	const [theme, setTheme] = useState<ThemeId>(DEFAULT_THEME)
 	const [collapsed, setCollapsed] = useState(false)
 	const [stats, setStats] = useState<Stats | null>(null)
 
-	// Restore + persist theme and collapsed state across visits. Restoring in an
-	// effect (not a lazy initializer) keeps SSR and the first client render
-	// identical, avoiding a hydration mismatch.
+	// Restore + persist the collapsed state across visits. Restoring in an effect
+	// (not a lazy initializer) keeps SSR and the first client render identical.
 	useEffect(() => {
-		/* eslint-disable react-hooks/set-state-in-effect -- one-time restore of persisted prefs after mount */
-		const t = localStorage.getItem('savv-theme') as ThemeId | null
-		if (t) setTheme(t)
+		/* eslint-disable-next-line react-hooks/set-state-in-effect -- one-time restore after mount */
 		setCollapsed(localStorage.getItem('savv-collapsed') === '1')
-		/* eslint-enable react-hooks/set-state-in-effect */
 	}, [])
-	useEffect(() => {
-		localStorage.setItem('savv-theme', theme)
-	}, [theme])
 	useEffect(() => {
 		localStorage.setItem('savv-collapsed', collapsed ? '1' : '0')
 	}, [collapsed])
 
 	const boardRef = useRef<HTMLElement>(null)
+	const vizRef = useRef<VizApi | null>(null)
 	const grid = useGridModel({ boardRef, cellSizeKey })
 
 	// Always-current speed accessor for the controller's live delay.
@@ -52,8 +45,14 @@ export default function Home() {
 	const { controller, status, setStatus } = useAnimationController({
 		cellRefs: grid.cellRefs,
 		modelRef: grid.modelRef,
+		vizRef,
 		getSpeedRef: speedRef,
 	})
+	// Clears the explored flood (cell classes) and the solution line.
+	const clearViz = () => {
+		grid.clearPathClasses()
+		vizRef.current?.clear()
+	}
 
 	const model = grid.modelRef.current
 	const canRun = model.startIndex != null && model.goalIndex != null
@@ -64,7 +63,7 @@ export default function Home() {
 
 	function stopAndClearPath() {
 		controller.cancel()
-		grid.clearPathClasses()
+		clearViz()
 		setStatus('idle')
 	}
 
@@ -107,7 +106,7 @@ export default function Home() {
 		const m = grid.modelRef.current
 		if (m.startIndex == null || m.goalIndex == null) return
 		controller.cancel()
-		grid.clearPathClasses()
+		clearViz()
 
 		const t0 = performance.now()
 		const result = run(m, { algorithm, start: m.startIndex, goal: m.goalIndex, heuristic, allowDiagonal })
@@ -119,6 +118,7 @@ export default function Home() {
 			time: round(elapsed),
 			visited: result.stats.visited,
 			pathLength: result.stats.pathLength,
+			algorithm: getAlgorithm(algorithm).name,
 		})
 		controller.load({ visitedOrder: result.visitedOrder, path: result.found ? result.path : [] })
 		setStatus('running')
@@ -129,13 +129,14 @@ export default function Home() {
 	function onReset() {
 		controller.cancel()
 		grid.resetGridState()
+		clearViz()
 		setStatus('idle')
 		setStats(null)
 	}
 	function onClearWalls() {
 		controller.cancel()
 		grid.clearWalls()
-		grid.clearPathClasses()
+		clearViz()
 		setStatus('idle')
 	}
 	function onClearPath() {
@@ -143,7 +144,7 @@ export default function Home() {
 	}
 	function onGenerateMaze() {
 		controller.cancel()
-		grid.clearPathClasses()
+		clearViz()
 		const m = grid.modelRef.current
 		const isWall = getMaze(mazeType).fn({ numRows: m.numRows, numCols: m.numCols, rng: Math.random })
 		grid.applyWalls(isWall)
@@ -152,7 +153,7 @@ export default function Home() {
 	}
 	function onRandomWeights() {
 		controller.cancel()
-		grid.clearPathClasses()
+		clearViz()
 		grid.randomizeWeights()
 		setStatus('idle')
 	}
@@ -173,6 +174,7 @@ export default function Home() {
 	const onCellSize = (key: string) => {
 		controller.cancel()
 		setStatus('idle')
+		clearViz()
 		setStats(null)
 		setCellSizeKey(key as CellSizeKey) // triggers a grid rebuild in the hook
 	}
@@ -186,14 +188,15 @@ export default function Home() {
 			{/* The grid fills the whole viewport; the sidebar floats on top, so the
 			    cells under the menu always exist and are simply revealed when it
 			    collapses (no rebuild, no wiped maze). */}
-			<div data-theme={theme} className="relative h-screen w-screen overflow-hidden bg-board" onMouseUp={onMouseUp}>
-				<Grid
+			<div className="relative h-screen w-screen overflow-hidden bg-board" onMouseUp={onMouseUp}>
+				<Board
 					dims={grid.dims}
 					registerCell={grid.registerCell}
 					onCellDown={onCellDown}
 					onCellEnter={onCellEnter}
 					onMouseUp={onMouseUp}
 					boardRef={boardRef}
+					vizRef={vizRef}
 				/>
 				<StatsBox stats={stats} />
 				<Sidebar
@@ -209,8 +212,6 @@ export default function Home() {
 					setCellSizeKey={onCellSize}
 					mazeType={mazeType}
 					setMazeType={setMazeType}
-					theme={theme}
-					setTheme={(id) => setTheme(id as ThemeId)}
 					status={status}
 					canRun={canRun}
 					collapsed={collapsed}
