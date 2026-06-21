@@ -2,69 +2,181 @@
 @tailwind components;
 @tailwind utilities;
 
-@layer components {
-	:root {
-		--num-cols: 0;
-	}
-	.cell:hover {
-		background-color: #6d6d68;
-		opacity: 0.6;
-	}
+/* ---- Themes ----------------------------------------------------------------
+   Each palette is a set of "R G B" triplets consumed by Tailwind tokens
+   (rgb(var(--c-x) / <alpha>)) and by the .cell rules below. Switch palette by
+   setting data-theme on the root element. */
+:root,
+[data-theme='midnight'] {
+	--c-board: 11 16 32;
+	--c-cell: 248 250 252;
+	--c-cell-hover: 203 213 225;
+	--c-cell-border: 148 163 184;
+	--c-wall: 15 23 42;
+	--c-start: 244 63 94;
+	--c-goal: 52 211 153;
+	--c-explored: 34 211 238;
+	--c-path: 253 224 71;
+	--c-weighted: 253 230 138;
+	--c-panel: 15 23 42;
+	--c-panel-2: 30 41 59;
+	--c-accent: 99 102 241;
+	--c-fg: 241 245 249;
+	--c-muted: 148 163 184;
+}
 
-	.cell {
-		width: 30px;
-		height: 30px;
-		cursor: pointer;
-		background-color: white;
-		border: none;
-		border-top: 1px solid rgba(75, 75, 75, 0.205);
-		border-left: 1px solid rgba(75, 75, 75, 0.205);
-	}
-	/* First row cells */
-	.cell:nth-child(-n + var(--num-cols)) {
-		background-color: #6d1a55;
-		border-top: none;
-	}
+[data-theme='light'] {
+	--c-board: 226 232 240;
+	--c-cell: 255 255 255;
+	--c-cell-hover: 203 213 225;
+	--c-cell-border: 100 116 139;
+	--c-wall: 30 41 59;
+	--c-start: 239 68 68;
+	--c-goal: 22 163 74;
+	--c-explored: 56 189 248;
+	--c-path: 234 179 8;
+	--c-weighted: 251 191 36;
+	--c-panel: 255 255 255;
+	--c-panel-2: 241 245 249;
+	--c-accent: 79 70 229;
+	--c-fg: 15 23 42;
+	--c-muted: 100 116 139;
+}
 
-	/* First column cells */
-	.cell:nth-child(n + 1):nth-child(-n + var(--num-cols)) {
-		border-left: none;
-	}
+[data-theme='neon'] {
+	--c-board: 10 5 25;
+	--c-cell: 30 20 55;
+	--c-cell-hover: 60 40 95;
+	--c-cell-border: 130 80 200;
+	--c-wall: 4 0 12;
+	--c-start: 244 63 94;
+	--c-goal: 16 185 129;
+	--c-explored: 168 85 247;
+	--c-path: 250 204 21;
+	--c-weighted: 217 70 239;
+	--c-panel: 26 11 46;
+	--c-panel-2: 45 20 78;
+	--c-accent: 236 72 153;
+	--c-fg: 245 240 255;
+	--c-muted: 184 152 224;
+}
 
-	/* Last column cells */
-	.cell:nth-child(var(--num-cols)* n + 1):nth-child(-n + var(--num-cols)) {
-		border-right: 3px solid black;
-	}
+[data-theme='forest'] {
+	--c-board: 10 20 15;
+	--c-cell: 240 253 244;
+	--c-cell-hover: 187 247 208;
+	--c-cell-border: 34 80 50;
+	--c-wall: 18 42 28;
+	--c-start: 239 68 68;
+	--c-goal: 34 197 94;
+	--c-explored: 45 212 191;
+	--c-path: 250 204 21;
+	--c-weighted: 132 204 22;
+	--c-panel: 16 30 22;
+	--c-panel-2: 24 46 33;
+	--c-accent: 34 197 94;
+	--c-fg: 236 253 245;
+	--c-muted: 134 180 150;
+}
 
-	/* Last row cells */
-	.cell:nth-last-child(-n + var(--num-cols)) {
-		border-bottom: 3px solid black;
-	}
+/* ---- Board & cells --------------------------------------------------------
+   The board fills the area beside the sidebar; the grid inside it is sized to an
+   exact numCols x numRows rectangle (see fitDimensions) so it always tiles
+   cleanly with no ragged last row. */
+.board-wrap {
+	display: flex;
+	align-items: flex-start;
+	justify-content: flex-start;
+	width: 100%;
+	height: 100%;
+	overflow: hidden;
+	background: rgb(var(--c-board));
+}
 
-	.cell.start {
-		/* background-color: red; */
-		background: #f13452;
-		border: none;
-	}
+.board {
+	display: grid;
+	grid-template-columns: repeat(var(--num-cols), var(--cell-size));
+	grid-auto-rows: var(--cell-size);
+	user-select: none;
+}
 
-	.cell.goal {
-		/* background-color: rgb(64, 243, 64); */
-		background: #64ff0a;
-		border: none;
-	}
-	.cell.subpath:not(.start):not(.goal) {
-		background-color: #fbff0a;
-		transition: ease-in-out 300ms;
-		border: none;
-	}
+.cell {
+	width: var(--cell-size);
+	height: var(--cell-size);
+	box-sizing: border-box;
+	background: rgb(var(--c-cell));
+	border-top: 1px solid rgb(var(--c-cell-border) / 0.25);
+	border-left: 1px solid rgb(var(--c-cell-border) / 0.25);
+	cursor: pointer;
+	-webkit-user-drag: none;
+}
 
-	.cell.exploredpath:not(.start):not(.goal) {
-		background-color: #4ce3ee;
-		transition: ease-in-out 300ms;
-		border: 1px solid #c2c2c281;
-	}
-	.cell.blocker {
-		background-color: rgb(5, 5, 56);
-		border: none;
-	}
+.cell:hover {
+	background: rgb(var(--c-cell-hover));
+}
+
+/* Transient search state (lowest priority -- structural state below wins). */
+.cell.weighted {
+	background: rgb(var(--c-weighted));
+}
+
+.cell.explored {
+	background: rgb(var(--c-explored));
+	border-color: rgb(255 255 255 / 0.18);
+	transition: background-color 250ms ease;
+}
+
+.cell.path {
+	background: rgb(var(--c-path));
+	transition: background-color 200ms ease;
+}
+
+/* Structural state -- always wins over search overlays. */
+.cell.wall {
+	background: rgb(var(--c-wall));
+	border-color: transparent;
+}
+
+.cell.start {
+	background: rgb(var(--c-start));
+	border-color: transparent;
+}
+
+.cell.goal {
+	background: rgb(var(--c-goal));
+	border-color: transparent;
+}
+
+/* Floating results readout over the board. */
+.statsbox {
+	position: absolute;
+	right: 1rem;
+	bottom: 1rem;
+	z-index: 10;
+	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
+	padding: 0.75rem 1rem;
+	border-radius: 0.5rem;
+	background: rgb(var(--c-panel) / 0.92);
+	color: rgb(var(--c-fg));
+	box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+	font-size: 0.8rem;
+	min-width: 140px;
+}
+
+.statsbox__row {
+	display: flex;
+	justify-content: space-between;
+	gap: 1.5rem;
+}
+
+.statsbox__row span {
+	color: rgb(var(--c-muted));
+}
+
+.statsbox__nopath {
+	color: rgb(var(--c-start));
+	font-weight: 600;
+	margin-bottom: 0.25rem;
 }
